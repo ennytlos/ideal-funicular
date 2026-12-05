@@ -7,10 +7,12 @@ import PwaInstallPrompt from "../components/PwaInstallPrompt";
 import { APP_BASE_URL } from "../lib/links";
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f19",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0f19" },
+  ],
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Noor Library",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   icons: {
     icon: [
@@ -79,6 +81,11 @@ export default function RootLayout({
                   const savedTheme = localStorage.getItem('theme');
                   const theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
                   document.documentElement.setAttribute('data-theme', theme);
+                  const themeColor = theme === 'dark' ? '#0b0f19' : '#ffffff';
+                  document.querySelectorAll('meta[name="theme-color"]').forEach(function(m) {
+                    m.setAttribute('content', themeColor);
+                    m.removeAttribute('media');
+                  });
                 } catch (e) {}
               })();
             `,
