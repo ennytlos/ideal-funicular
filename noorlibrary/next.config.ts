@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@noorlibrary/quran-translations"],
+  serverExternalPackages: ["firebase-admin", "web-push"],
   async headers() {
     return [
       {
