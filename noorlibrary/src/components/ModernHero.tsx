@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./ModernHero.module.css";
+import { triggerPwaInstallPrompt } from "./PwaInstallPrompt";
+
+const GOOGLE_PLAY_URL =
+  "https://play.google.com/store/apps/details?id=com.adepttechnologies.noorlibrary";
 
 // Quick surah lookup for natural language jumping
 const SURAH_MAP: Record<string, number> = {
@@ -222,20 +226,20 @@ export default function ModernHero() {
             </Link>
           </div>
 
-          {/* 8. Temporary / Coming Soon Mobile App Section */}
+          {/* 8. Mobile App & PWA Install Section */}
           <div className={styles.storeSection}>
             <div className={styles.storeHeader}>
-              <span className={styles.storeTitle}>📱 Mobile App Coming Soon</span>
-              <span className={styles.storeBadgePill}>Store Review</span>
+              <span className={styles.storeTitle}>📱 Get Noor Library on Mobile</span>
+              <span className={styles.storeBadgePill}>iOS &amp; Android</span>
             </div>
 
             <div className={styles.storeButtons}>
-              {/* Apple App Store Button */}
+              {/* Apple / iOS PWA Install Button */}
               <button
                 type="button"
-                onClick={() => openAppModal("apple")}
+                onClick={() => triggerPwaInstallPrompt("ios")}
                 className={styles.storeBtn}
-                title="Noor Library for iOS - Coming soon to the App Store"
+                title="Install Noor Library Web App on iPhone & iPad"
               >
                 <div className={styles.storeBtnIcon}>
                   {/* Apple SVG Logo */}
@@ -244,18 +248,19 @@ export default function ModernHero() {
                   </svg>
                 </div>
                 <div className={styles.storeBtnText}>
-                  <span className={styles.storeBtnSub}>Download on the</span>
-                  <span className={styles.storeBtnMain}>App Store</span>
+                  <span className={styles.storeBtnSub}>Install Web App</span>
+                  <span className={styles.storeBtnMain}>Get on iOS</span>
                 </div>
-                {/* <span className={styles.storeBtnStatus}>Coming Soon</span> */}
               </button>
 
               {/* Google Play Store Button */}
-              <button
-                type="button"
-                onClick={() => openAppModal("google")}
+              <a
+                href={GOOGLE_PLAY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className={styles.storeBtn}
-                title="Noor Library for Android - Coming soon to Google Play"
+                title="Download Noor Library on Google Play"
+                style={{ textDecoration: "none" }}
               >
                 <div className={styles.storeBtnIcon}>
                   {/* Google Play SVG Logo */}
@@ -282,8 +287,7 @@ export default function ModernHero() {
                   <span className={styles.storeBtnSub}>GET IT ON</span>
                   <span className={styles.storeBtnMain}>Google Play</span>
                 </div>
-                {/* <span className={styles.storeBtnStatus}>Coming Soon</span> */}
-              </button>
+              </a>
             </div>
           </div>
         </div>
