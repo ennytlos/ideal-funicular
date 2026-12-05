@@ -31,6 +31,11 @@ export default function Navbar() {
     setTheme(newTheme);
     document.documentElement.setAttribute('data-theme', newTheme);
     localStorage.setItem('theme', newTheme);
+    const themeColor = newTheme === 'dark' ? '#0b0f19' : '#ffffff';
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+      m.setAttribute('content', themeColor);
+      m.removeAttribute('media');
+    });
   };
 
   useEffect(() => {
@@ -256,7 +261,7 @@ export default function Navbar() {
         <div
           style={{
             position: 'fixed',
-            top: '80px',
+            top: 'calc(var(--header-height, 80px) + env(safe-area-inset-top, 0px))',
             left: 0,
             right: 0,
             bottom: 0,
@@ -266,6 +271,7 @@ export default function Navbar() {
             display: 'flex',
             flexDirection: 'column',
             padding: '2rem',
+            paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))',
             gap: '1.5rem',
             borderTop: '1px solid var(--border-color)',
             animation: 'fadeIn 0.2s ease',
