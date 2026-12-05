@@ -3,7 +3,8 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 80px;
+  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(var(--header-height, 80px) + env(safe-area-inset-top, 0px));
   background: var(--header-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -94,6 +95,14 @@
 @media (max-width: 480px) {
   .actions {
     gap: 0.5rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .avatarBtn,
+  .themeToggleBtn {
+    width: 28px;
+    height: 28px;
   }
 }
 
@@ -322,7 +331,7 @@
 
 .toastContainer {
   position: fixed;
-  top: 96px;
+  top: calc(var(--header-height, 80px) + 16px + env(safe-area-inset-top, 0px));
   right: 24px;
   display: flex;
   flex-direction: column;
