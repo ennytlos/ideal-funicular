@@ -3,7 +3,7 @@
 // Dispatches native Expo Push Notifications to mobile lock screens and records in Firestore.
 
 import { NextRequest, NextResponse } from 'next/server';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { adminAuth, adminDb, getAuthToken } from '../../../../lib/firebase-admin';
 
 function configureWebPush(): boolean {
