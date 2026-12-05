@@ -3,7 +3,17 @@
 // Dispatches native Expo Push Notifications to mobile lock screens and records in Firestore.
 
 import { NextRequest, NextResponse } from 'next/server';
+import webpush from 'web-push';
 import { adminAuth, adminDb, getAuthToken } from '../../../../lib/firebase-admin';
+
+function configureWebPush(): boolean {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  const subject = process.env.VAPID_SUBJECT || 'mailto:support@noorlibrary.com.ng';
+  if (!publicKey || !privateKey) return false;
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  return true;
+}
 
 export async function GET(request: NextRequest) {
   // Return audience reach stats and recent broadcast history
@@ -27,9 +37,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized to view broadcast stats' }, { status: 401 });
     }
 
-    // 1. Fetch push tokens
-    const tokensSnap = await adminDb.collection('push_tokens').get();
-    let totalTokens = tokensSnap.size;
+    // 1. Fetch mobile Expo push tokens + iOS PWA / Web Push subscriptions
+    const [tokensSnap, webSubsSnap] = await Promise.all([
+      adminDb.collection('push_tokens').get(),
+      adminDb.collection('web_push_subscriptions').get().catch(() => null),
+    ]);
+    let totalTokens = tokensSnap.size + (webSubsSnap?.size || 0);
     let androidCount = 0;
     let iosCount = 0;
     let webCount = 0;
@@ -41,6 +54,15 @@ export async function GET(request: NextRequest) {
       else if (p === 'ios') iosCount++;
       else webCount++;
     });
+
+    if (webSubsSnap) {
+      webSubsSnap.docs.forEach((doc) => {
+        const d = doc.data();
+        const p = (d.platform || '').toLowerCase();
+        if (p === 'ios-pwa' || p === 'ios') iosCount++;
+        else webCount++;
+      });
+    }
 
     // 2. Fetch total registered users and prepare picker list
     const usersSnap = await adminDb.collection('users').get();
@@ -386,6 +408,101 @@ export async function POST(request: NextRequest) {
           }
         }
       }
+      // 2b. Also dispatch Web Push notifications (iOS 16.4+ PWA & Desktop/Web browsers)
+      let webPushSentCount = 0;
+      let webPushTotalFound = 0;
+
+      if (!testPushToken && configureWebPush()) {
+        try {
+          let webSubDocs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+
+          if (targetType === 'specific' && targetUid) {
+            const snap = await adminDb
+              .collection('web_push_subscriptions')
+              .where('userId', '==', targetUid)
+              .get();
+            webSubDocs = snap.docs;
+          } else if (targetType === 'creators' || targetType === 'societies') {
+            const role = targetType === 'creators' ? 'creator' : 'society';
+            const roleUsersSnap = await adminDb.collection('users').where('role', '==', role).get();
+            const uidSet = new Set(roleUsersSnap.docs.map((d) => d.id));
+            const allWebSnap = await adminDb.collection('web_push_subscriptions').get();
+            webSubDocs = allWebSnap.docs.filter((d) => {
+              const uid = d.data()?.userId;
+              return uid && uidSet.has(uid);
+            });
+          } else {
+            const allWebSnap = await adminDb.collection('web_push_subscriptions').get();
+            webSubDocs = allWebSnap.docs;
+          }
+
+          webPushTotalFound = webSubDocs.length;
+
+          if (webSubDocs.length > 0) {
+            const webPayload = JSON.stringify({
+              title: title.trim(),
+              body: messageContent.trim(),
+              url: deepLink || data?.url || '/dashboard',
+              notifId: inAppDocId,
+              icon: '/icons/icon-192x192.png',
+              badge: '/icons/badge-96x96.png',
+              tag: inAppDocId || 'noor-broadcast',
+            });
+
+            // Send in parallel batches of 50 to avoid socket exhaustion
+            const batchSize = 50;
+            for (let i = 0; i < webSubDocs.length; i += batchSize) {
+              const batch = webSubDocs.slice(i, i + batchSize);
+              await Promise.allSettled(
+                batch.map(async (subDoc) => {
+                  const subData = subDoc.data();
+                  if (!subData?.endpoint || !subData?.keys?.p256dh || !subData?.keys?.auth) {
+                    return;
+                  }
+                  try {
+                    await webpush.sendNotification(
+                      {
+                        endpoint: subData.endpoint,
+                        keys: {
+                          p256dh: subData.keys.p256dh,
+                          auth: subData.keys.auth,
+                        },
+                      },
+                      webPayload
+                    );
+                    webPushSentCount++;
+                  } catch (wpErr: any) {
+                    const statusCode = wpErr?.statusCode;
+                    // Prune expired / unsubscribed Apple APNs & browser push endpoints
+                    if (statusCode === 404 || statusCode === 410) {
+                      await adminDb.collection('web_push_subscriptions').doc(subDoc.id).delete().catch(() => null);
+                    } else {
+                      console.warn(`Web push error for ${subDoc.id} (HTTP ${statusCode}):`, wpErr?.message);
+                    }
+                  }
+                })
+              );
+            }
+          }
+        } catch (wpOuterErr) {
+          console.error('Error dispatching web push notifications:', wpOuterErr);
+        }
+      }
+
+      sentCount += webPushSentCount;
+      const totalDevicesFound = targetTokens.length + webPushTotalFound;
+
+      return NextResponse.json({
+        success: true,
+        inAppDocId,
+        inAppSaved: Boolean(inAppDocId),
+        pushDispatched: sendPush,
+        sentCount,
+        totalDevicesFound,
+        webPushSentCount,
+        webPushTotalFound,
+        message: `Broadcast processed successfully. In-app: ${saveInApp ? 'yes' : 'no'}, Push sent to ${sentCount}/${totalDevicesFound} devices.`,
+      });
     }
 
     return NextResponse.json({
