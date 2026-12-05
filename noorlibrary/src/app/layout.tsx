@@ -1,9 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProvider } from "../context/AppContext";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import PwaInstallPrompt from "../components/PwaInstallPrompt";
 import { APP_BASE_URL } from "../lib/links";
+
+export const viewport: Viewport = {
+  themeColor: "#0b0f19",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_BASE_URL),
@@ -11,10 +19,20 @@ export const metadata: Metadata = {
   description:
     "A digital Islamic sanctuary dedicated to preserving and disseminating authentic Islamic knowledge—bringing the Noble Quran, authentic Hadith, daily Adhkar, verified prayer times, and classical treatises into modern daily life.",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "Noor Library",
+    statusBarStyle: "black-translucent",
+  },
   icons: {
-    icon: "/noor_logo.png",
-    shortcut: "/noor_logo.png",
-    apple: "/noor_logo.png",
+    icon: [
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/icons/icon-192x192.png",
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
   openGraph: {
     title: "Noor Library",
@@ -80,6 +98,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <PwaInstallPrompt />
         </AppProvider>
       </body>
     </html>
