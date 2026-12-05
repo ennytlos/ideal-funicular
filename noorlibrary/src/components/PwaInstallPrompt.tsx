@@ -27,6 +27,15 @@ interface BeforeInstallPromptEvent extends Event {
 
 type PromptPlatform = 'android' | 'ios-safari' | 'ios-other' | 'desktop-pwa' | null;
 
+export const OPEN_PWA_INSTALL_EVENT = 'noor:open-pwa-install';
+
+export function triggerPwaInstallPrompt(preferred?: 'ios' | 'android' | 'auto'): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(OPEN_PWA_INSTALL_EVENT, { detail: { preferred: preferred || 'auto' } })
+  );
+}
+
 export default function PwaInstallPrompt() {
   const { user, showToast } = useApp();
 
@@ -93,6 +102,49 @@ export default function PwaInstallPrompt() {
 
     window.addEventListener('appinstalled', handleAppInstalled);
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    const handleManualTrigger = async (evt: Event) => {
+      const customEvt = evt as CustomEvent<{ preferred?: 'ios' | 'android' | 'auto' }>;
+      const preferred = customEvt.detail?.preferred || 'auto';
+
+      if (isRunningAsInstalledPwa()) {
+        showToast('Noor Library is already installed on your device!', 'info');
+        return;
+      }
+
+      if (preferred === 'android' || (preferred === 'auto' && isAndroidDevice())) {
+        setInstallPlatform('android');
+        setShowInstallModal(true);
+        return;
+      }
+
+      // If browser has a native PWA install prompt queued (Chrome/Edge/Desktop), fire it directly!
+      if (deferredPrompt && !isIosDevice()) {
+        try {
+          await deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          if (choice.outcome === 'accepted') {
+            markAppInstalled();
+          }
+          setDeferredPrompt(null);
+          return;
+        } catch {
+          // Fall through to modal
+        }
+      }
+
+      if (isIosDevice()) {
+        setInstallPlatform(isIosSafari() ? 'ios-safari' : 'ios-other');
+      } else if (preferred === 'ios') {
+        // Clicking "Get on iOS" from a non-iOS browser still shows the iOS Home Screen instructions
+        setInstallPlatform('ios-safari');
+      } else {
+        setInstallPlatform(deferredPrompt ? 'desktop-pwa' : 'ios-safari');
+      }
+      setShowInstallModal(true);
+    };
+
+    window.addEventListener(OPEN_PWA_INSTALL_EVENT, handleManualTrigger);
 
     const evaluatePrompt = async () => {
       const runningAsPwa =
@@ -185,8 +237,9 @@ export default function PwaInstallPrompt() {
       if (showTimer) clearTimeout(showTimer);
       window.removeEventListener('appinstalled', handleAppInstalled);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener(OPEN_PWA_INSTALL_EVENT, handleManualTrigger);
     };
-  }, [markAppInstalled]);
+  }, [markAppInstalled, deferredPrompt, showToast]);
 
   const handleAndroidDownload = () => {
     // Mark installed/acted so returning web visits won't keep re-prompting
