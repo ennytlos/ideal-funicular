@@ -123,6 +123,11 @@ export default function Navbar() {
                 </div>
               </li>
               <li>
+                <Link href="/ramadan" className={`${styles.navLink} ${isActive('/ramadan')}`}>
+                  Ramadan Iftar
+                </Link>
+              </li>
+              <li>
                 <Link href="/tip" className={`${styles.navLink} ${isActive('/tip')}`}>
                   Support Library
                 </Link>
@@ -382,6 +387,13 @@ export default function Navbar() {
             style={{ fontSize: '1.25rem', fontFamily: 'Outfit', fontWeight: 600 }}
           >
             🔍 Search
+          </Link>
+          <Link
+            href="/ramadan"
+            onClick={() => setIsMobileOpen(false)}
+            style={{ fontSize: '1.25rem', fontFamily: 'Outfit', fontWeight: 600, color: 'var(--accent-gold)' }}
+          >
+            Ramadan Iftar Campaign
           </Link>
           <Link
             href="/tip"
