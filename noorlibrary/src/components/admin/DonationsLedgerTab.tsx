@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { AuditTransaction } from '../../types/ledger';
+import { RAMADAN_CAMPAIGN_ID } from '../../constants/ramadan';
 
 export default function DonationsLedgerTab() {
   const [donations, setDonations] = useState<AuditTransaction[]>([]);
@@ -79,7 +80,9 @@ export default function DonationsLedgerTab() {
                 amount: Number(d.amount || 0),
                 currency: d.currency || 'NGN',
                 reference: d.reference || 'N/A',
-                description: 'Support & Donation to Noor Library',
+                description: d.campaignId === RAMADAN_CAMPAIGN_ID
+                  ? 'Ramadan Iftar Gift Box Campaign'
+                  : 'Support & Donation to Noor Library',
                 message: d.message || 'Support Noor Library',
                 createdAt: createdIso,
                 status: 'success',
