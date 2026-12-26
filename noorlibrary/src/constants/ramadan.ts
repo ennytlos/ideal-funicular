@@ -1,0 +1,9 @@
+export const RAMADAN_CAMPAIGN_ID = 'ramadan-iftar-2027';
+export const RAMADAN_REFERENCE_PREFIX = 'NL-RGB-';
+export const RAMADAN_TARGET_AMOUNT = 13_500_000;
+export const RAMADAN_BOX_AMOUNT = 15_000;
+export const RAMADAN_BENEFICIARY_TARGET = 900;
+export const RAMADAN_MIN_CONTRIBUTION = 500;
+export const RAMADAN_MAX_CONTRIBUTION = 1_000_000;
+export const RAMADAN_MAX_MESSAGE_LENGTH = 500;
+export const RAMADAN_START_AT = new Date('2027-02-08T00:00:00+01:00').getTime();
